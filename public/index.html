@@ -1,0 +1,696 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>ЗМЕЯ.ОНЛАЙН - Многопользовательская игра</title>
+    <link rel="icon" type="image/x-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='%231a1a3e'/><path d='M50 20 L65 35 L50 50 L35 35 Z' fill='%2344ffaa'/><circle cx='50' cy='35' r='12' fill='%2344ffaa'/><rect x='44' y='47' width='12' height='30' rx='6' fill='%2344ffaa'/><circle cx='44' cy='55' r='4' fill='%231a1a3e'/><circle cx='56' cy='55' r='4' fill='%231a1a3e'/></svg>">
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Montserrat:wght@300;400;600;700&family=Rajdhani:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none;
+        }
+
+        body {
+            overflow: hidden;
+            font-family: 'Montserrat', sans-serif;
+        }
+
+        #gameCanvas {
+            display: block;
+            background: #0a0a2a;
+            cursor: crosshair;
+        }
+
+        #startMenu {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(ellipse at center, #0a0a2a 0%, #050510 100%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            overflow: hidden;
+        }
+
+        /* Анимированный фон с пульсирующими пятнами */
+        .animated-bg {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+            overflow: hidden;
+        }
+
+        .blob {
+            position: absolute;
+            border-radius: 50%;
+            filter: blur(60px);
+            opacity: 0.3;
+            animation: pulseBlob 6s ease-in-out infinite;
+        }
+
+        @keyframes pulseBlob {
+            0%, 100% {
+                transform: scale(1);
+                opacity: 0.2;
+            }
+            50% {
+                transform: scale(1.3);
+                opacity: 0.4;
+            }
+        }
+
+        .blob:nth-child(1) {
+            width: 400px;
+            height: 400px;
+            background: #44ffaa;
+            top: -100px;
+            left: -100px;
+            animation-delay: 0s;
+        }
+
+        .blob:nth-child(2) {
+            width: 500px;
+            height: 500px;
+            background: #ff44aa;
+            bottom: -150px;
+            right: -150px;
+            animation-delay: 1.5s;
+        }
+
+        .blob:nth-child(3) {
+            width: 350px;
+            height: 350px;
+            background: #4488ff;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            animation-delay: 3s;
+        }
+
+        .blob:nth-child(4) {
+            width: 300px;
+            height: 300px;
+            background: #ffaa44;
+            top: 20%;
+            right: 10%;
+            animation-delay: 0.8s;
+        }
+
+        .blob:nth-child(5) {
+            width: 450px;
+            height: 450px;
+            background: #aa44ff;
+            bottom: 10%;
+            left: 5%;
+            animation-delay: 2.2s;
+        }
+
+        .blob:nth-child(6) {
+            width: 280px;
+            height: 280px;
+            background: #44ffcc;
+            top: 60%;
+            right: 25%;
+            animation-delay: 4s;
+        }
+
+        .blob:nth-child(7) {
+            width: 380px;
+            height: 380px;
+            background: #ff6644;
+            top: 10%;
+            left: 20%;
+            animation-delay: 1s;
+        }
+
+        .blob:nth-child(8) {
+            width: 320px;
+            height: 320px;
+            background: #44aaff;
+            bottom: 30%;
+            right: 40%;
+            animation-delay: 3.5s;
+        }
+
+        .menu-box {
+            position: relative;
+            z-index: 10;
+            background: rgba(10, 10, 30, 0.85);
+            backdrop-filter: blur(25px);
+            padding: 40px 55px;
+            border-radius: 50px;
+            text-align: center;
+            border: 2px solid rgba(68, 255, 170, 0.6);
+            box-shadow: 0 0 80px rgba(68, 255, 170, 0.3);
+            min-width: 420px;
+            animation: menuGlow 3s ease-in-out infinite;
+        }
+
+        @keyframes menuGlow {
+            0%, 100% { box-shadow: 0 0 60px rgba(68, 255, 170, 0.3); border-color: rgba(68, 255, 170, 0.6); }
+            50% { box-shadow: 0 0 100px rgba(68, 255, 170, 0.5); border-color: rgba(68, 255, 170, 1); }
+        }
+
+        .menu-box h1 {
+            font-family: 'Orbitron', monospace;
+            font-size: 54px;
+            font-weight: 900;
+            background: linear-gradient(135deg, #44ffaa, #88ffcc);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 10px;
+            letter-spacing: 3px;
+        }
+
+        .menu-box .subtitle {
+            font-family: 'Rajdhani', sans-serif;
+            font-size: 14px;
+            color: rgba(136, 255, 204, 0.8);
+            margin-bottom: 30px;
+            letter-spacing: 4px;
+        }
+
+        .menu-box input {
+            width: 100%;
+            padding: 14px 24px;
+            font-size: 18px;
+            font-family: 'Montserrat', sans-serif;
+            background: rgba(255, 255, 255, 0.05);
+            border: 2px solid rgba(68, 255, 170, 0.4);
+            border-radius: 60px;
+            color: #44ffaa;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        .menu-box input:focus {
+            outline: none;
+            border-color: #44ffaa;
+            box-shadow: 0 0 25px rgba(68, 255, 170, 0.4);
+        }
+
+        .menu-buttons {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .menu-buttons button {
+            flex: 1;
+            padding: 14px;
+            font-size: 18px;
+            font-weight: 700;
+            font-family: 'Rajdhani', sans-serif;
+            background: linear-gradient(135deg, #44ffaa, #22cc88);
+            border: none;
+            border-radius: 60px;
+            cursor: pointer;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            color: #0a0a2a;
+            transition: all 0.3s;
+        }
+
+        .customize-btn {
+            background: rgba(68, 255, 170, 0.15) !important;
+            color: #44ffaa !important;
+            border: 2px solid #44ffaa !important;
+        }
+
+        .menu-buttons button:hover {
+            transform: scale(1.02);
+            box-shadow: 0 0 30px rgba(68, 255, 170, 0.5);
+        }
+
+        .customize-btn:hover {
+            background: rgba(68, 255, 170, 0.3) !important;
+        }
+
+        .customization-menu {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.98);
+            backdrop-filter: blur(20px);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 2000;
+        }
+
+        .customization-box {
+            background: linear-gradient(135deg, #1a1a3e, #0a0a2a);
+            padding: 40px;
+            border-radius: 50px;
+            border: 2px solid #44ffaa;
+            min-width: 450px;
+            text-align: center;
+        }
+
+        .customization-box h2 {
+            font-family: 'Orbitron', monospace;
+            color: #44ffaa;
+            margin-bottom: 30px;
+            font-size: 28px;
+            letter-spacing: 3px;
+        }
+
+        .customization-title {
+            font-family: 'Rajdhani', sans-serif;
+            font-size: 16px;
+            color: #88ffcc;
+            margin: 20px 0 15px 0;
+            letter-spacing: 2px;
+        }
+
+        .skin-selector {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+
+        .skin-item {
+            width: 55px;
+            height: 55px;
+            border-radius: 50%;
+            cursor: pointer;
+            border: 3px solid transparent;
+            transition: all 0.3s;
+            box-shadow: 0 0 10px rgba(0,0,0,0.5);
+        }
+
+        .skin-item:hover {
+            transform: scale(1.1);
+        }
+
+        .skin-item.selected {
+            border-color: white;
+            box-shadow: 0 0 20px rgba(255,255,255,0.5);
+            transform: scale(1.1);
+        }
+
+        .close-customize {
+            margin-top: 20px;
+            padding: 12px 40px;
+            background: linear-gradient(135deg, #44ffaa, #22cc88);
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: bold;
+            font-family: 'Rajdhani', sans-serif;
+            letter-spacing: 2px;
+        }
+
+        .hud {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 100;
+        }
+
+        .panel {
+            position: absolute;
+            background: rgba(0, 0, 0, 0.75);
+            backdrop-filter: blur(20px);
+            border-radius: 25px;
+            padding: 20px 25px;
+            border: 1px solid rgba(68, 255, 170, 0.4);
+            pointer-events: none;
+        }
+
+        .top-left {
+            top: 25px;
+            left: 25px;
+            min-width: 220px;
+            text-align: center;
+        }
+
+        .top-right {
+            top: 25px;
+            right: 25px;
+            min-width: 300px;
+            max-height: 450px;
+            overflow-y: auto;
+            pointer-events: auto;
+        }
+
+        .bottom-right {
+            bottom: 25px;
+            right: 25px;
+            min-width: 160px;
+            text-align: center;
+            pointer-events: auto;
+            cursor: pointer;
+        }
+
+        .bottom-right:hover {
+            border-color: #44ffaa;
+        }
+
+        .exit-button {
+            color: #ff6644;
+            font-weight: bold;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            font-size: 13px;
+        }
+
+        .score-label, .length-label {
+            font-size: 11px;
+            font-family: 'Rajdhani', sans-serif;
+            color: #44ffaa;
+            letter-spacing: 3px;
+        }
+
+        .score-value {
+            font-family: 'Orbitron', monospace;
+            font-size: 52px;
+            font-weight: 900;
+            color: #ffd700;
+            text-shadow: 0 0 20px rgba(255, 215, 0, 0.4);
+        }
+
+        .length-value {
+            font-family: 'Orbitron', monospace;
+            font-size: 28px;
+            font-weight: bold;
+            color: #44ffaa;
+            margin-top: 5px;
+        }
+
+        .boost-status {
+            margin-top: 15px;
+            padding: 10px;
+            background: rgba(68, 255, 170, 0.12);
+            border-radius: 40px;
+            font-size: 11px;
+            font-weight: bold;
+            font-family: 'Rajdhani', sans-serif;
+        }
+
+        .boost-status.active {
+            background: rgba(255, 102, 68, 0.3);
+            color: #ff8844;
+            animation: blink 0.6s infinite;
+        }
+
+        @keyframes blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.6; }
+        }
+
+        .panel-title {
+            font-family: 'Orbitron', monospace;
+            font-size: 15px;
+            font-weight: bold;
+            margin-bottom: 15px;
+            border-bottom: 2px solid rgba(68, 255, 170, 0.4);
+            padding-bottom: 8px;
+            letter-spacing: 2px;
+            color: #44ffaa;
+        }
+
+        .leaderboard-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 8px 12px;
+            margin: 6px 0;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 12px;
+            font-size: 13px;
+        }
+
+        .leaderboard-item.top {
+            background: rgba(255, 215, 0, 0.2);
+            border: 1px solid rgba(255, 215, 0, 0.5);
+        }
+
+        .leaderboard-item.second {
+            background: rgba(192, 192, 192, 0.15);
+            border: 1px solid rgba(192, 192, 192, 0.3);
+        }
+
+        .leaderboard-item.third {
+            background: rgba(205, 127, 50, 0.15);
+            border: 1px solid rgba(205, 127, 50, 0.3);
+        }
+
+        .leaderboard-item.me {
+            background: rgba(68, 255, 170, 0.2);
+            border: 1px solid rgba(68, 255, 170, 0.5);
+        }
+
+        .leaderboard-rank {
+            width: 35px;
+            font-weight: bold;
+            color: #ffd700;
+        }
+
+        .leaderboard-name {
+            flex: 1;
+            margin-left: 10px;
+            color: white;
+        }
+
+        .leaderboard-score {
+            color: #ffd700;
+            font-weight: bold;
+            margin-right: 12px;
+        }
+
+        .leaderboard-length {
+            color: #44ffaa;
+            font-size: 11px;
+            background: rgba(68, 255, 170, 0.15);
+            padding: 2px 8px;
+            border-radius: 20px;
+        }
+
+        .online-count {
+            position: absolute;
+            top: 25px;
+            right: 345px;
+            background: rgba(0, 0, 0, 0.75);
+            backdrop-filter: blur(15px);
+            padding: 8px 20px;
+            border-radius: 40px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-family: 'Orbitron', monospace;
+            font-size: 13px;
+            font-weight: bold;
+            color: #44ffaa;
+            border: 1px solid rgba(68, 255, 170, 0.4);
+            pointer-events: none;
+        }
+
+        .online-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: #44ffaa;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.5; transform: scale(1.2); }
+        }
+
+        .death-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.96);
+            backdrop-filter: blur(15px);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 200;
+        }
+
+        .death-box {
+            background: linear-gradient(135deg, #1a1a3e, #0a0a2a);
+            padding: 45px 65px;
+            border-radius: 50px;
+            text-align: center;
+            border: 2px solid #ff4444;
+            box-shadow: 0 0 80px rgba(255, 68, 68, 0.4);
+            animation: deathGlow 1.5s infinite;
+        }
+
+        @keyframes deathGlow {
+            0%, 100% { box-shadow: 0 0 40px rgba(255, 68, 68, 0.3); }
+            50% { box-shadow: 0 0 80px rgba(255, 68, 68, 0.5); }
+        }
+
+        .death-title {
+            font-family: 'Orbitron', monospace;
+            font-size: 48px;
+            color: #ff4444;
+            margin-bottom: 25px;
+            font-weight: 900;
+            letter-spacing: 4px;
+        }
+
+        .death-stats {
+            margin: 15px 0;
+            font-size: 18px;
+            color: rgba(255, 255, 255, 0.85);
+        }
+
+        .death-stats span {
+            color: #ffd700;
+            font-size: 32px;
+            font-weight: bold;
+            margin-left: 12px;
+        }
+
+        .death-box button {
+            margin-top: 30px;
+            padding: 12px 45px;
+            font-size: 17px;
+            font-weight: bold;
+            background: linear-gradient(135deg, #44ffaa, #22cc88);
+            border: none;
+            border-radius: 60px;
+            cursor: pointer;
+        }
+
+        ::-webkit-scrollbar {
+            width: 5px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: rgba(255, 255, 255, 0.05);
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #44ffaa;
+            border-radius: 10px;
+        }
+    </style>
+</head>
+<body>
+<canvas id="gameCanvas"></canvas>
+
+<div id="startMenu">
+    <div class="animated-bg" id="animatedBg">
+        <div class="blob"></div>
+        <div class="blob"></div>
+        <div class="blob"></div>
+        <div class="blob"></div>
+        <div class="blob"></div>
+        <div class="blob"></div>
+        <div class="blob"></div>
+        <div class="blob"></div>
+    </div>
+    <div class="menu-box">
+        <h1>ЗМЕЯ.ОНЛАЙН</h1>
+        <div class="subtitle">МУЛЬТИПЛЕЕРНАЯ АРЕНА</div>
+        <input type="text" id="playerNameMenu" placeholder="ВАШЕ ИМЯ" maxlength="15" autocomplete="off">
+
+        <div class="menu-buttons">
+            <button id="startBtn">ИГРАТЬ</button>
+            <button class="customize-btn" onclick="openCustomization()">КАСТОМИЗАЦИЯ</button>
+        </div>
+    </div>
+</div>
+
+<div id="customizationMenu" class="customization-menu">
+    <div class="customization-box">
+        <h2>КАСТОМИЗАЦИЯ</h2>
+
+        <div class="customization-title">ЦВЕТ ЗМЕИ</div>
+        <div class="skin-selector">
+            <div class="skin-item" data-skin="green" style="background: linear-gradient(135deg, #4CAF50, #1B5E20)" onclick="selectSkin('green')"></div>
+            <div class="skin-item" data-skin="red" style="background: linear-gradient(135deg, #ff4444, #aa0000)" onclick="selectSkin('red')"></div>
+            <div class="skin-item" data-skin="blue" style="background: linear-gradient(135deg, #4488ff, #0044aa)" onclick="selectSkin('blue')"></div>
+            <div class="skin-item" data-skin="purple" style="background: linear-gradient(135deg, #aa44ff, #4400aa)" onclick="selectSkin('purple')"></div>
+            <div class="skin-item" data-skin="gold" style="background: linear-gradient(135deg, #ffd700, #aa8800)" onclick="selectSkin('gold')"></div>
+            <div class="skin-item" data-skin="cyan" style="background: linear-gradient(135deg, #44ffcc, #008866)" onclick="selectSkin('cyan')"></div>
+            <div class="skin-item" data-skin="orange" style="background: linear-gradient(135deg, #ff8844, #aa4400)" onclick="selectSkin('orange')"></div>
+            <div class="skin-item" data-skin="pink" style="background: linear-gradient(135deg, #ff66cc, #aa2288)" onclick="selectSkin('pink')"></div>
+        </div>
+
+        <button class="close-customize" onclick="closeCustomization()">ПРИМЕНИТЬ</button>
+    </div>
+</div>
+
+<div id="hud" class="hud">
+    <div class="panel top-left">
+        <div class="score-label">СЧЁТ</div>
+        <div class="score-value" id="score">0</div>
+        <div class="length-label">ДЛИНА</div>
+        <div class="length-value" id="length">3</div>
+        <div class="boost-status" id="boostStatus">ЛКМ - УСКОРЕНИЕ</div>
+    </div>
+
+    <div class="panel top-right">
+        <div class="panel-title">ТАБЛИЦА ЛИДЕРОВ</div>
+        <div id="leaderboard"></div>
+    </div>
+
+    <div class="panel bottom-right" id="exitBtn">
+        <div class="exit-button">ВЫХОД В МЕНЮ</div>
+    </div>
+
+    <div class="online-count">
+        <div class="online-dot"></div>
+        <span id="playerCount">0</span> ИГРОКОВ
+    </div>
+</div>
+
+<div id="deathScreen" class="death-screen">
+    <div class="death-box">
+        <div class="death-title">ИГРА ОКОНЧЕНА</div>
+        <div class="death-stats">ВАШ СЧЁТ: <span id="deathScore">0</span></div>
+        <div class="death-stats">ВАША ДЛИНА: <span id="deathLength">3</span></div>
+        <button id="respawnBtn">ВОЗРОДИТЬСЯ</button>
+    </div>
+</div>
+
+<script>
+    function openCustomization() {
+        document.getElementById('customizationMenu').style.display = 'flex';
+    }
+
+    function closeCustomization() {
+        document.getElementById('customizationMenu').style.display = 'none';
+    }
+
+    function selectSkin(skin) {
+        document.querySelectorAll('.skin-item').forEach(el => el.classList.remove('selected'));
+        document.querySelector(`.skin-item[data-skin="${skin}"]`).classList.add('selected');
+        if (window.selectSkinCallback) window.selectSkinCallback(skin);
+    }
+
+    selectSkin('green');
+</script>
+<script src="client.js"></script>
+</body>
+</html>
